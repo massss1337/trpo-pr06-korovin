@@ -7,6 +7,22 @@ error_reporting(E_ALL);
 
 require_once __DIR__ . '/../src/functions.php';
 
+$appName = 'Менеджер заметок';
+$appVersion = '1.0';
+
+$page = $_GET['page'] ?? 'list';
+
+if (!is_string($page) || $page !== 'list') {
+    http_response_code(404);
+
+    render('404', [
+        'appName' => $appName,
+        'appVersion' => $appVersion,
+    ]);
+
+    exit;
+}
+
 session_name('TRPOPR06');
 session_start();
 
@@ -116,8 +132,8 @@ if ($requestMethod === 'GET') {
 }
 
 render('list', [
-    'appName' => 'Менеджер заметок',
-    'appVersion' => '0.3',
+    'appName' => $appName,
+    'appVersion' => $appVersion,
     'notes' => $notes,
     'users' => $users,
     'loadError' => $loadError,
