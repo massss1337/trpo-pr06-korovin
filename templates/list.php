@@ -18,6 +18,11 @@
             Версия приложения:
             <?= escapeHtml($data['appVersion']) ?>
         </p>
+
+        <p>
+            Текущий пользователь:
+            <strong><?= escapeHtml($data['displayName']) ?></strong>
+        </p>
     </header>
 
     <main>
@@ -26,6 +31,65 @@
                 Заметка успешно добавлена.
             </p>
         <?php endif; ?>
+
+        <?php if ($data['sessionMessage'] !== ''): ?>
+            <p class="success">
+                <?= escapeHtml($data['sessionMessage']) ?>
+            </p>
+        <?php endif; ?>
+
+        <section>
+            <h2>Пользователь</h2>
+
+            <?php if ($data['sessionError'] !== ''): ?>
+                <p class="error">
+                    <?= escapeHtml($data['sessionError']) ?>
+                </p>
+            <?php endif; ?>
+
+            <?php if ($data['usersError'] !== ''): ?>
+                <p class="error">
+                    <?= escapeHtml($data['usersError']) ?>
+                </p>
+            <?php elseif ($data['users'] === []): ?>
+                <p>Список пользователей пуст.</p>
+            <?php endif; ?>
+
+            <div class="session-controls">
+                <?php if ($data['usersError'] === '' && $data['users'] !== []): ?>
+                    <form method="post" action="/" novalidate>
+                        <input type="hidden" name="action" value="set_user">
+
+                        <div class="field">
+                            <label for="user_id">Выберите пользователя</label>
+
+                            <select id="user_id" name="user_id" required>
+                                <option value="">Выберите пользователя</option>
+
+                                <?php foreach ($data['users'] as $user): ?>
+                                    <option
+                                        value="<?= $user['id'] ?>"
+                                        <?= $data['currentUserId'] === $user['id'] ? 'selected' : '' ?>
+                                    >
+                                        <?= escapeHtml($user['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <button type="submit">Сохранить пользователя</button>
+                    </form>
+                <?php endif; ?>
+
+                <form method="post" action="/">
+                    <input type="hidden" name="action" value="clear_user">
+
+                    <button type="submit" class="secondary">
+                        Сбросить пользователя
+                    </button>
+                </form>
+            </div>
+        </section>
 
         <section>
             <h2>Заметки</h2>
@@ -90,6 +154,8 @@
                 <?php endif; ?>
 
                 <form method="post" action="/" novalidate>
+                    <input type="hidden" name="action" value="add_note">
+
                     <div class="field">
                         <label for="title">Название заметки</label>
 

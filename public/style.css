@@ -119,3 +119,29 @@ button:hover {
     background: #eaf8ef;
     color: #176334;
 }
+
+.session-controls {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+select {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd3df;
+    border-radius: 6px;
+    background: #ffffff;
+    font: inherit;
+}
+
+button.secondary {
+    background: #e5eaf2;
+    color: #243042;
+}
+
+button.secondary:hover {
+    background: #d6deea;
+}

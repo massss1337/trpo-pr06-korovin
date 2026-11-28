@@ -142,3 +142,37 @@ function addNote(string $path, string $title, bool $done): void
 
     saveJsonData($path, $notes);
 }
+
+function loadUsers(string $path): array
+{
+    $rows = loadJsonData($path);
+    $users = [];
+
+    foreach ($rows as $row) {
+        if (
+            !is_array($row)
+            || !isset($row['id'], $row['name'])
+            || !is_int($row['id'])
+            || $row['id'] <= 0
+            || !is_string($row['name'])
+            || trim($row['name']) === ''
+        ) {
+            throw new RuntimeException(
+                'В файле пользователей обнаружена запись с неверной структурой.'
+            );
+        }
+
+        if (isset($users[$row['id']])) {
+            throw new RuntimeException(
+                'В файле пользователей повторяется идентификатор.'
+            );
+        }
+
+        $users[$row['id']] = [
+            'id' => $row['id'],
+            'name' => trim($row['name']),
+        ];
+    }
+
+    return $users;
+}

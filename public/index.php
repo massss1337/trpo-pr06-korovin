@@ -7,11 +7,22 @@ error_reporting(E_ALL);
 
 require_once __DIR__ . '/../src/functions.php';
 
+session_name('TRPOPR06');
+session_start();
+
+$_SESSION['display_name'] ??= 'Гость';
+
 $notesPath = __DIR__ . '/../data/notes.json';
+$usersPath = __DIR__ . '/../dataset/users.json';
 
 $notes = [];
+$users = [];
+
 $loadError = '';
+$usersError = '';
 $saveError = '';
+$sessionError = '';
+
 $errors = [];
 
 $input = [
@@ -25,39 +36,97 @@ try {
     $loadError = $exception->getMessage();
 }
 
+try {
+    $users = loadUsers($usersPath);
+} catch (RuntimeException $exception) {
+    $usersError = $exception->getMessage();
+}
+
 $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($requestMethod === 'POST') {
-    $input['title'] = normalizeText($_POST['title'] ?? '');
-    $input['done'] = normalizeText($_POST['done'] ?? '') === '1';
+    $action = normalizeText($_POST['action'] ?? '');
 
-    $errors = validateNoteInput($input['title']);
+    if ($action === 'add_note') {
+        $input['title'] = normalizeText($_POST['title'] ?? '');
+        $input['done'] = normalizeText($_POST['done'] ?? '') === '1';
 
-    if ($loadError === '' && $errors === []) {
-        try {
-            addNote(
-                $notesPath,
-                $input['title'],
-                $input['done']
-            );
+        $errors = validateNoteInput($input['title']);
 
-            header('Location: /?added=1', true, 303);
-            exit;
-        } catch (RuntimeException $exception) {
-            $saveError = $exception->getMessage();
+        if ($loadError === '' && $errors === []) {
+            try {
+                addNote(
+                    $notesPath,
+                    $input['title'],
+                    $input['done']
+                );
+
+                header('Location: /?added=1', true, 303);
+                exit;
+            } catch (RuntimeException $exception) {
+                $saveError = $exception->getMessage();
+            }
         }
+    } elseif ($action === 'set_user') {
+        $rawUserId = normalizeText($_POST['user_id'] ?? '');
+
+        $userId = filter_var(
+            $rawUserId,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+
+        if ($usersError !== '') {
+            $sessionError = 'Список пользователей недоступен.';
+        } elseif ($userId === false || !isset($users[$userId])) {
+            $sessionError = 'Выберите пользователя из списка.';
+        } else {
+            $_SESSION['user_id'] = $users[$userId]['id'];
+            $_SESSION['display_name'] = $users[$userId]['name'];
+
+            header('Location: /?user=changed', true, 303);
+            exit;
+        }
+    } elseif ($action === 'clear_user') {
+        unset(
+            $_SESSION['user_id'],
+            $_SESSION['display_name']
+        );
+
+        header('Location: /?user=cleared', true, 303);
+        exit;
+    } else {
+        $sessionError = 'Неизвестное действие формы.';
     }
 }
 
 $added = $requestMethod === 'GET'
     && ($_GET['added'] ?? '') === '1';
 
+$sessionMessage = '';
+
+if ($requestMethod === 'GET') {
+    $userStatus = normalizeText($_GET['user'] ?? '');
+
+    if ($userStatus === 'changed') {
+        $sessionMessage = 'Пользователь сохранён в сессии.';
+    } elseif ($userStatus === 'cleared') {
+        $sessionMessage = 'Выбор пользователя сброшен.';
+    }
+}
+
 render('list', [
     'appName' => 'Менеджер заметок',
-    'appVersion' => '0.2',
+    'appVersion' => '0.3',
     'notes' => $notes,
+    'users' => $users,
     'loadError' => $loadError,
+    'usersError' => $usersError,
     'saveError' => $saveError,
+    'sessionError' => $sessionError,
+    'sessionMessage' => $sessionMessage,
+    'displayName' => $_SESSION['display_name'],
+    'currentUserId' => $_SESSION['user_id'] ?? 0,
     'errors' => $errors,
     'input' => $input,
     'added' => $added,
