@@ -71,3 +71,74 @@ function render(string $template, array $data): void
 
     require $path;
 }
+
+function saveJsonData(string $path, array $data): void
+{
+    if (!is_file($path) || !is_writable($path)) {
+        throw new RuntimeException(
+            'Файл ' . basename($path) . ' отсутствует или недоступен для записи.'
+        );
+    }
+
+    try {
+        $json = json_encode(
+            $data,
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+        );
+    } catch (JsonException $exception) {
+        throw new RuntimeException('Не удалось преобразовать данные в JSON.');
+    }
+
+    $json .= PHP_EOL;
+
+    $writtenBytes = @file_put_contents($path, $json, LOCK_EX);
+
+    if ($writtenBytes === false || $writtenBytes !== strlen($json)) {
+        throw new RuntimeException(
+            'Не удалось сохранить данные в файл ' . basename($path) . '.'
+        );
+    }
+}
+
+function normalizeText($value): string
+{
+    return is_string($value) ? trim($value) : '';
+}
+
+function validateNoteInput(string $title): array
+{
+    $errors = [];
+
+    if ($title === '') {
+        $errors['title'] = 'Введите название заметки.';
+    } elseif (mb_strlen($title, 'UTF-8') > 200) {
+        $errors['title'] = 'Название должно содержать не более 200 символов.';
+    }
+
+    return $errors;
+}
+
+function addNote(string $path, string $title, bool $done): void
+{
+    $notes = loadNotes($path);
+
+    $maxId = 0;
+
+    foreach ($notes as $note) {
+        $maxId = max($maxId, $note['id']);
+    }
+
+    if ($maxId === PHP_INT_MAX) {
+        throw new RuntimeException(
+            'Невозможно сформировать идентификатор новой заметки.'
+        );
+    }
+
+    $notes[] = [
+        'id' => $maxId + 1,
+        'title' => $title,
+        'done' => $done,
+    ];
+
+    saveJsonData($path, $notes);
+}
